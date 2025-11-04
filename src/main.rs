@@ -1,5 +1,5 @@
 // src/main.rs
-use redis_stream_demo::{
+use redis_stream::{
     create_client, Consumer, Message, Producer, QueueConfig, QueueManager,
     config::ConsumerOptions,
 };

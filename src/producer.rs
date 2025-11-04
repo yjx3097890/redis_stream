@@ -33,10 +33,13 @@ impl Producer {
         // 转换消息为 Redis 格式
         let items = message.to_redis_map();
         
+        // 将 HashMap 转换为键值对数组（xadd 需要的格式）
+        let items_vec: Vec<(String, String)> = items.into_iter().collect();
+        
         // 执行 XADD 命令：
         // 格式：XADD stream_name * key1 value1 key2 value2...
         // "*" 表示自动生成消息 ID
-        let message_id: String = con.xadd(&self.stream_name, "*", &items)?;
+        let message_id: String = con.xadd(&self.stream_name, "*", &items_vec[..])?;
         
         println!("✅ [Producer] 消息已发送: {} -> {}", message_id, message.content);
         Ok(message_id)

@@ -200,4 +200,29 @@ impl QueueManager {
         }
         Ok(())
     }
+
+    /// 获取 Stream 长度（消息数量）
+    pub fn get_stream_length(&self, stream_name: &str) -> Result<usize> {
+        let mut con = self.client.get_connection()?;
+        
+        // XLEN 命令获取消息数量
+        let len: usize = redis::cmd("XLEN")
+            .arg(stream_name)
+            .query(&mut con)?;
+        
+        Ok(len)
+    }
+
+    /// 获取待处理消息统计
+    pub fn get_pending_summary(&self, stream_name: &str, group_name: &str) -> Result<redis::Value> {
+        let mut con = self.client.get_connection()?;
+        
+        // XPENDING 命令获取待处理消息信息
+        let pending: redis::Value = redis::cmd("XPENDING")
+            .arg(stream_name)
+            .arg(group_name)
+            .query(&mut con)?;
+        
+        Ok(pending)
+    }
 }

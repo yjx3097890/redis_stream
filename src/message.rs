@@ -1,6 +1,7 @@
 // src/message.rs
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
+use redis::FromRedisValue;
 
 /// 消息结构体（实现序列化/反序列化）
 /// #[derive] 自动派生宏：自动实现 Debug（调试打印）、Clone（克隆）、
@@ -101,11 +102,16 @@ impl Message {
     /// - Status: 简单字符串状态
     /// - Int: 整数类型
     fn value_to_string(value: &redis::Value) -> Option<String> {
-        match value {
-            redis::Value::Data(bytes) => String::from_utf8(bytes.clone()).ok(),
-            redis::Value::Status(s) => Some(s.clone()),
-            redis::Value::Int(i) => Some(i.to_string()),
-            _ => None, // 其他类型不处理
+        use redis::FromRedisValue;
+        match String::from_redis_value(value) {
+            Ok(s) => Some(s),
+            Err(_) => {
+                // 如果直接转换失败，尝试其他方式
+                match value {
+                    redis::Value::Int(i) => Some(i.to_string()),
+                    _ => None,
+                }
+            }
         }
     }
 }
