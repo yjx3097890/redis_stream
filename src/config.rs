@@ -31,7 +31,7 @@ pub struct QueueConfig {
 
 /// 为 Redis URL 提供默认值
 fn default_redis_url() -> String {
-    "redis://127.0.0.1:6379/".to_string()
+    "redis://127.0.0.1:6379/0".to_string()
 }
 
 impl QueueConfig {

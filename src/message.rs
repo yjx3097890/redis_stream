@@ -1,7 +1,6 @@
 // src/message.rs
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
-use redis::FromRedisValue;
 
 /// 消息结构体（实现序列化/反序列化）
 /// #[derive] 自动派生宏：自动实现 Debug（调试打印）、Clone（克隆）、

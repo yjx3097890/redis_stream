@@ -38,7 +38,7 @@ impl Producer {
         
         // 执行 XADD 命令：
         // 格式：XADD stream_name * key1 value1 key2 value2...
-        // "*" 表示自动生成消息 ID
+        // *：让 Redis 自动生成消息 ID
         let message_id: String = con.xadd(&self.stream_name, "*", &items_vec[..])?;
         
         println!("✅ [Producer] 消息已发送: {} -> {}", message_id, message.content);

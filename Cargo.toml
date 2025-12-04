@@ -3,6 +3,11 @@ name = "redis_stream"
 version = "0.1.0"
 edition = "2024"
 
+[lib]
+name = "redis_stream"
+path = "src/lib.rs"
+crate-type = ["lib"]
+
 [dependencies]
 anyhow = "1.0.100"
 redis = { version = "0.32.7", features = ["streams", "connection-manager", "tokio-comp"] }
