@@ -9,8 +9,14 @@ This file provides guidance to WARP (warp.dev) when working with code in this re
 # Build the project
 cargo build
 
-# Run the demo
+# Run the main demo
 cargo run
+
+# Run examples
+cargo run --example blocking_consumer    # Blocking consumer demo
+cargo run --example multi_consumer       # Multi-consumer demo
+cargo run --example simple_producer      # Interactive producer
+cargo run --example simple_consumer      # Interactive consumer
 
 # Check for compilation errors
 cargo check
@@ -88,6 +94,13 @@ src/
 ├── manager.rs       # Stream/group lifecycle management
 ├── message.rs       # Message data structures
 └── config.rs        # Configuration structs
+
+examples/
+├── README.md                # Examples documentation
+├── blocking_consumer.rs     # Blocking mode consumer demo
+├── multi_consumer.rs        # Multiple concurrent consumers
+├── simple_producer.rs       # Interactive message producer
+└── simple_consumer.rs       # Interactive message consumer
 ```
 
 ## Dependencies

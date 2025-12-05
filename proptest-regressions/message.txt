@@ -1,0 +1,7 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc 100ed85111937fc001471fa22055d87000dcf77eae7f716e758ea03498c6c3a4 # shrinks to config = RetryConfig { max_retries: 0, initial_delay: 1, backoff_multiplier: 1.5478491600303055, timeout: None }

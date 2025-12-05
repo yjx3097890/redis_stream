@@ -213,16 +213,111 @@ impl QueueManager {
         Ok(len)
     }
 
-    /// 获取待处理消息统计
-    pub fn get_pending_summary(&self, stream_name: &str, group_name: &str) -> Result<redis::Value> {
+    /// 获取待处理消息数量
+    /// # 返回值
+    /// 返回当前消费者组中待处理（未确认）的消息总数
+    pub fn get_pending_summary(&self, stream_name: &str, group_name: &str) -> Result<usize> {
         let mut con = self.client.get_connection()?;
         
         // XPENDING 命令获取待处理消息信息
+        // 返回格式：[总数, 最小ID, 最大ID, 消费者列表]
         let pending: redis::Value = redis::cmd("XPENDING")
             .arg(stream_name)
             .arg(group_name)
             .query(&mut con)?;
         
-        Ok(pending)
+        // 解析返回值，提取第一个元素（待处理消息总数）
+        if let redis::Value::Array(arr) = pending {
+            if let Some(redis::Value::Int(count)) = arr.first() {
+                return Ok(*count as usize);
+            }
+        }
+        
+        // 如果解析失败，返回 0
+        Ok(0)
+    }
+
+    /// 获取消费者组的最后投递 ID
+    /// # 返回值
+    /// 返回消费者组最后投递给消费者的消息 ID
+    fn get_last_delivered_id(&self, stream_name: &str, group_name: &str) -> Result<String> {
+        let mut con = self.client.get_connection()?;
+        
+        let info: redis::Value = redis::cmd("XINFO")
+            .arg("GROUPS")
+            .arg(stream_name)
+            .query(&mut con)?;
+        
+        // 解析 XINFO GROUPS 返回的数组
+        if let redis::Value::Array(groups) = info {
+            for group in groups {
+                if let redis::Value::Array(fields) = group {
+                    let mut is_target_group = false;
+                    let mut last_delivered_id = String::from("0-0");
+                    
+                    // 遍历字段（格式：[key1, value1, key2, value2, ...]）
+                    for i in (0..fields.len()).step_by(2) {
+                        if let Some(redis::Value::BulkString(key)) = fields.get(i) {
+                            let key_str = String::from_utf8_lossy(key);
+                            
+                            if key_str == "name" {
+                                if let Some(redis::Value::BulkString(name)) = fields.get(i + 1) {
+                                    if String::from_utf8_lossy(name) == group_name {
+                                        is_target_group = true;
+                                    }
+                                }
+                            } else if key_str == "last-delivered-id" {
+                                if let Some(redis::Value::BulkString(id)) = fields.get(i + 1) {
+                                    last_delivered_id = String::from_utf8_lossy(id).to_string();
+                                }
+                            }
+                        }
+                    }
+                    
+                    if is_target_group {
+                        return Ok(last_delivered_id);
+                    }
+                }
+            }
+        }
+        
+        Ok(String::from("0-0"))
+    }
+
+    /// 获取未读取的消息数量
+    /// # 说明
+    /// 计算 Stream 中还未被消费者组读取的消息数量
+    /// 通过比较 Stream 的最后消息 ID 和消费者组的最后投递 ID
+    pub fn get_unread_count(&self, stream_name: &str, group_name: &str) -> Result<usize> {
+        let mut con = self.client.get_connection()?;
+        
+        // 获取消费者组的最后投递 ID
+        let last_delivered_id = self.get_last_delivered_id(stream_name, group_name)?;
+        
+        // 使用 XRANGE 获取从最后投递 ID 之后的所有消息
+        // 格式：XRANGE stream (last_delivered_id) +
+        let unread: redis::Value = redis::cmd("XRANGE")
+            .arg(stream_name)
+            .arg(format!("({}", last_delivered_id))  // 使用 ( 表示不包含该 ID
+            .arg("+")  // + 表示到最后
+            .query(&mut con)?;
+        
+        // 计算未读消息数量
+        if let redis::Value::Array(messages) = unread {
+            Ok(messages.len())
+        } else {
+            Ok(0)
+        }
+    }
+
+    /// 获取消息统计信息
+    /// # 返回值
+    /// 返回 (总消息数, 未读消息数, 待确认消息数)
+    pub fn get_message_stats(&self, stream_name: &str, group_name: &str) -> Result<(usize, usize, usize)> {
+        let total = self.get_stream_length(stream_name)?;
+        let unread = self.get_unread_count(stream_name, group_name)?;
+        let pending = self.get_pending_summary(stream_name, group_name)?;
+        
+        Ok((total, unread, pending))
     }
 }

@@ -27,6 +27,21 @@ pub struct QueueConfig {
     /// 如果反序列化的数据中没有 redis_url 字段，Serde 会调用 default_redis_url 函数生成默认值
     #[serde(default = "default_redis_url")]
     pub redis_url: String,
+
+    /// Redis 用户名（可选）
+    /// 用于 Redis 6.0+ 的 ACL 认证
+    #[serde(default)]
+    pub username: Option<String>,
+
+    /// Redis 密码（可选）
+    /// 用于 Redis 认证
+    #[serde(default)]
+    pub password: Option<String>,
+
+    /// Redis 数据库编号（默认 0）
+    /// 范围：0-15（默认配置）
+    #[serde(default)]
+    pub db: Option<u8>,
 }
 
 /// 为 Redis URL 提供默认值
@@ -50,6 +65,9 @@ impl QueueConfig {
             group_name: group_name.into(),
             consumer_name: consumer_name.into(),
             redis_url: default_redis_url(), // 使用默认 Redis 地址
+            username: None,
+            password: None,
+            db: None,
         }
     }
 
@@ -58,6 +76,24 @@ impl QueueConfig {
     /// QueueConfig::new(...).with_redis_url("redis://...")
     pub fn with_redis_url(mut self, url: impl Into<String>) -> Self {
         self.redis_url = url.into();
+        self
+    }
+
+    /// 链式方法：设置 Redis 用户名
+    pub fn with_username(mut self, username: impl Into<String>) -> Self {
+        self.username = Some(username.into());
+        self
+    }
+
+    /// 链式方法：设置 Redis 密码
+    pub fn with_password(mut self, password: impl Into<String>) -> Self {
+        self.password = Some(password.into());
+        self
+    }
+
+    /// 链式方法：设置 Redis 数据库编号
+    pub fn with_db(mut self, db: u8) -> Self {
+        self.db = Some(db);
         self
     }
 }
@@ -122,6 +158,22 @@ impl ConsumerOptions {
     /// - auto_ack: 是否自动确认
     pub fn with_auto_ack(mut self, auto_ack: bool) -> Self {
         self.auto_ack = auto_ack;
+        self
+    }
+
+    /// 设置读取数量
+    /// # 参数
+    /// - count: 单次读取数量
+    pub fn with_count(mut self, count: usize) -> Self {
+        self.count = count;
+        self
+    }
+
+    ///  设置阻塞时间
+    /// # 参数
+    /// - block_ms: 阻塞时间（毫秒）
+    pub fn with_block_ms(mut self, block_ms: usize) -> Self {
+        self.block_ms = block_ms;
         self
     }
 }
